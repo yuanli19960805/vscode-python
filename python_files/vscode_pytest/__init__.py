@@ -520,8 +520,24 @@ def pytest_sessionfinish(session, exitstatus):
         except ImportError:
             from coverage.misc import NoSource
 
-        cov = coverage.Coverage()
+        # Only the coordinator has complete data. Interrupted runs and collection
+        # errors must leave the last usable snapshot intact.
+        history = None
+        if exitstatus in (0, 1) and not hasattr(session.config, "workerinput"):
+            history = os.environ.get("VSCODE_PYTHON_COVERAGE_HISTORY")
+        if history:
+            # Keep history scoped to the sources and config selected by pytest-cov.
+            cov = coverage.Coverage(
+                source=session.config.getoption("cov_source", default=None),
+                config_file=session.config.getoption("cov_config", default=True),
+            )
+        else:
+            cov = coverage.Coverage()
         cov.load()
+        if history:
+            from testing_tools.coverage_history import accumulate_coverage
+
+            cov = accumulate_coverage(cov, pathlib.Path(history))
 
         file_set: set[str] = cov.get_data().measured_files()
         file_coverage_map: dict[str, FileCoverageInfo] = {}

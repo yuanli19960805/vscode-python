@@ -31,6 +31,7 @@ import { checkForFailedTests, updateTestResultMap } from './testController/commo
 import { Testing } from '../common/utils/localize';
 import { traceVerbose, traceWarn } from '../logging';
 import { writeTestIdToClipboard } from './utils';
+import { clearCoverageHistory } from './testController/common/coverageHistory';
 
 @injectable()
 export class TestingService implements ITestingService {
@@ -120,6 +121,7 @@ export function registerTestCommands(serviceContainer: IServiceContainer): void 
                 },
             };
         }),
+        commandManager.registerCommand(constants.Commands.ClearAccumulatedTestCoverage, clearCoverageHistory),
         // Command: python.copyTestId - copies test ID to clipboard
         commandManager.registerCommand(constants.Commands.CopyTestId, async (testItem: TestItem) => {
             writeTestIdToClipboard(testItem);

@@ -16,7 +16,7 @@ import {
 } from '../common/types';
 import { traceError, traceInfo, traceLog, traceVerbose } from '../../../logging';
 import { fixLogLinesNoTrailing } from '../common/utils';
-import { EnvironmentVariables, IEnvironmentVariablesProvider } from '../../../common/variables/types';
+import { IEnvironmentVariablesProvider } from '../../../common/variables/types';
 import {
     ExecutionFactoryCreateWithEnvironmentOptions,
     ExecutionResult,
@@ -29,6 +29,7 @@ import * as utils from '../common/utils';
 import { getEnvironment, runInBackground, useEnvExtension } from '../../../envExt/api.internal';
 import { PythonEnvironment } from '../../../pythonEnvironments/info';
 import { ProjectAdapter } from '../common/projectAdapter';
+import { prepareCoverageHistory } from '../common/coverageHistory';
 
 /**
  * Wrapper Class for unittest test execution. This is where we call `runTestCommand`?
@@ -110,10 +111,9 @@ export class UnittestTestExecutionAdapter implements ITestExecutionAdapter {
         const cwd = settings.testing.cwd && settings.testing.cwd.length > 0 ? settings.testing.cwd : uri.fsPath;
 
         const command = buildExecutionCommand(unittestArgs);
-        let mutableEnv: EnvironmentVariables | undefined = await this.envVarsService?.getEnvironmentVariables(uri);
-        if (mutableEnv === undefined) {
-            mutableEnv = {} as EnvironmentVariables;
-        }
+        const mutableEnv = {
+            ...(await this.envVarsService?.getEnvironmentVariables(uri)),
+        };
         const pythonPathParts: string[] = mutableEnv.PYTHONPATH?.split(path.delimiter) ?? [];
         const pythonPathCommand = [cwd, ...pythonPathParts].join(path.delimiter);
         mutableEnv.PYTHONPATH = pythonPathCommand;
@@ -170,6 +170,20 @@ export class UnittestTestExecutionAdapter implements ITestExecutionAdapter {
 
         if (options.outChannel) {
             options.outChannel.appendLine(`python ${args.join(' ')}`);
+        }
+
+        const history =
+            profileKind === TestRunProfileKind.Coverage
+                ? await prepareCoverageHistory(
+                      { workspace: project?.workspaceUri ?? uri, project: uri, provider: UNITTEST_PROVIDER, cwd },
+                      settings.testing.accumulateCoverage,
+                      runInstance.token,
+                  )
+                : undefined;
+        if (history) {
+            mutableEnv.VSCODE_PYTHON_COVERAGE_HISTORY = history.directory;
+        } else {
+            delete mutableEnv.VSCODE_PYTHON_COVERAGE_HISTORY;
         }
 
         try {
@@ -294,6 +308,8 @@ export class UnittestTestExecutionAdapter implements ITestExecutionAdapter {
         } catch (ex) {
             traceError(`Error while running tests for workspace ${uri}: ${testIds}\r\n${ex}\r\n\r\n`);
             return Promise.reject(ex);
+        } finally {
+            await history?.finish();
         }
         // placeholder until after the rewrite is adopted
         // TODO: remove after adoption.

@@ -22,6 +22,7 @@ import { IEnvironmentVariablesProvider } from '../../../common/variables/types';
 import { PythonEnvironment } from '../../../pythonEnvironments/info';
 import { getEnvironment, runInBackground, useEnvExtension } from '../../../envExt/api.internal';
 import { ProjectAdapter } from '../common/projectAdapter';
+import { prepareCoverageHistory } from '../common/coverageHistory';
 
 export class PytestTestExecutionAdapter implements ITestExecutionAdapter {
     constructor(
@@ -130,6 +131,20 @@ export class PytestTestExecutionAdapter implements ITestExecutionAdapter {
 
         const execInfo = await execService?.getExecutablePath();
         traceVerbose(`Executable path for pytest execution: ${execInfo}.`);
+
+        const history =
+            profileKind === TestRunProfileKind.Coverage
+                ? await prepareCoverageHistory(
+                      { workspace: project?.workspaceUri ?? uri, project: uri, provider: PYTEST_PROVIDER, cwd },
+                      settings.testing.accumulateCoverage,
+                      runInstance.token,
+                  )
+                : undefined;
+        if (history) {
+            mutableEnv.VSCODE_PYTHON_COVERAGE_HISTORY = history.directory;
+        } else {
+            delete mutableEnv.VSCODE_PYTHON_COVERAGE_HISTORY;
+        }
 
         try {
             // Remove positional test folders and files, we will add as needed per node
@@ -293,6 +308,8 @@ export class PytestTestExecutionAdapter implements ITestExecutionAdapter {
         } catch (ex) {
             traceError(`Error while running tests for workspace ${uri}: ${testIds}\r\n${ex}\r\n\r\n`);
             return Promise.reject(ex);
+        } finally {
+            await history?.finish();
         }
 
         const executionPayload: ExecutionTestPayload = {

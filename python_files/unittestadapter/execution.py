@@ -395,6 +395,11 @@ if __name__ == "__main__":
         cov.stop()
         cov.save()
         cov.load()
+        history = os.environ.get("VSCODE_PYTHON_COVERAGE_HISTORY")
+        if history:
+            from testing_tools.coverage_history import accumulate_coverage
+
+            cov = accumulate_coverage(cov, pathlib.Path(history))
         file_set: Set[str] = cov.get_data().measured_files()
         file_coverage_map: Dict[str, FileCoverageInfo] = {}
         for file in file_set:

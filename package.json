@@ -275,6 +275,11 @@
             },
             {
                 "category": "Python",
+                "command": "python.clearAccumulatedTestCoverage",
+                "title": "%python.command.python.testing.clearAccumulatedTestCoverage.title%"
+            },
+            {
+                "category": "Python",
                 "command": "python.copyTestId",
                 "title": "%python.command.python.testing.copyTestId.title%"
             },
@@ -664,6 +669,12 @@
                 "python.REPL.provideVariables": {
                     "default": true,
                     "description": "%python.REPL.provideVariables.description%",
+                    "scope": "resource",
+                    "type": "boolean"
+                },
+                "python.testing.accumulateCoverage": {
+                    "default": false,
+                    "description": "%python.testing.accumulateCoverage.description%",
                     "scope": "resource",
                     "type": "boolean"
                 },

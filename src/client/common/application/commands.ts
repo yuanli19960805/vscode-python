@@ -38,6 +38,7 @@ interface ICommandNameWithoutArgumentTypeMapping {
     [Commands.Create_Terminal]: [];
     [Commands.PickLocalProcess]: [];
     [Commands.ClearStorage]: [];
+    [Commands.ClearAccumulatedTestCoverage]: [];
     [Commands.CreateNewFile]: [];
     [Commands.ReportIssue]: [];
     [LSCommands.RestartLS]: [];
